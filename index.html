@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recaudación y Eficiencia — BSR Santander</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --teal:#0F9E75;--teal-lt:#D8F3EA;--teal-dk:#075E45;
+  --amber:#C97B1A;--amber-lt:#FEF3DC;
+  --blue:#2260A8;--red:#C23B3B;--red-lt:#FCEAEA;
+  --g50:#F7F6F3;--g100:#EEECEA;--g200:#D5D3CE;--g400:#9B9891;--g600:#5C5A55;--g900:#1C1B18;
+  --bg:#F2F1EE;--sf:#FFFFFF;
+  --fd:'Syne',sans-serif;--fm:'DM Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--fd);background:var(--bg);color:var(--g900);min-height:100vh}
+.topbar{position:sticky;top:0;z-index:100;background:var(--g900);display:flex;align-items:center;justify-content:space-between;padding:0 1.5rem;height:46px}
+.tl{display:flex;align-items:center;gap:18px}
+.logo{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+.titl{font-size:11px;color:rgba(255,255,255,.4)}
+.tr2{display:flex;align-items:center;gap:10px}
+.live{width:7px;height:7px;border-radius:50%;background:var(--teal);animation:bl 2s ease-in-out infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.35}}
+.clk{font-family:var(--fm);font-size:11px;color:rgba(255,255,255,.35)}
+.main{max-width:1240px;margin:0 auto;padding:1.75rem 1.75rem 4rem}
+
+/* CONFIG BANNER */
+.cbanner{background:var(--amber-lt);border:1px solid #e8a845;border-radius:10px;padding:16px 20px;margin-bottom:1.5rem}
+.cbanner h3{font-size:13px;font-weight:700;color:var(--amber);margin-bottom:8px}
+.cbanner p{font-size:12px;color:var(--g600);line-height:1.7;margin-bottom:10px}
+.cbanner code{font-family:var(--fm);background:rgba(0,0,0,.07);padding:1px 5px;border-radius:3px;font-size:11px}
+.cform{display:flex;gap:8px;flex-wrap:wrap}
+.cinp{flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--g200);border-radius:6px;font-family:var(--fm);font-size:12px;color:var(--g900);background:var(--sf)}
+.cinp:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+.bsave{padding:9px 20px;background:var(--teal);color:#fff;border:none;border-radius:6px;font-family:var(--fd);font-size:12px;font-weight:700;cursor:pointer}
+.bsave:hover{background:var(--teal-dk)}
+
+/* ERROR */
+.errbanner{display:none;background:var(--red-lt);border:1px solid #e57373;border-radius:8px;padding:14px 18px;margin-bottom:1.25rem}
+.errbanner.on{display:block}
+.errbanner p{font-size:12px;color:var(--red);line-height:1.6}
+
+/* LOADING */
+#loading{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:45vh;gap:14px}
+.sp2{width:32px;height:32px;border:3px solid var(--g200);border-top-color:var(--teal);border-radius:50%;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.ltxt{font-size:13px;color:var(--g400)}
+
+/* PAGE HEADER */
+.ph{margin-bottom:1.75rem;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ey{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin-bottom:5px}
+.ptit{font-size:32px;font-weight:700;line-height:1.1}
+.ptit em{color:var(--teal);font-style:normal}
+.pmeta{font-family:var(--fm);font-size:11px;color:var(--g400);margin-top:5px}
+.bref{display:flex;align-items:center;gap:6px;padding:9px 16px;border-radius:6px;background:var(--teal);color:#fff;font-family:var(--fd);font-size:12px;font-weight:700;border:none;cursor:pointer;flex-shrink:0}
+.bref:hover{background:var(--teal-dk)}
+.bref:disabled{opacity:.5;cursor:not-allowed}
+.bref svg{width:13px;height:13px}
+.bref.sp svg{animation:rot .7s linear infinite}
+
+/* SECTION LABEL */
+.sl{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--g400);margin:1.75rem 0 .6rem;display:flex;align-items:center;gap:8px}
+.sl::after{content:'';flex:1;height:.5px;background:var(--g200)}
+
+/* KPI STRIP */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--g200);border-radius:10px;overflow:hidden;margin-bottom:1.75rem}
+.kpi{background:var(--sf);padding:15px 16px}
+.kl{font-size:10px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--g400);margin-bottom:5px}
+.kv{font-size:24px;font-weight:700;line-height:1;color:var(--g900)}
+.kv.t{color:var(--teal)}.kv.a{color:var(--amber)}
+.ks{font-family:var(--fm);font-size:10px;color:var(--g400);margin-top:3px}
+
+/* CARDS */
+.card{background:var(--sf);border-radius:10px;border:1px solid var(--g200);overflow:hidden}
+.ch{padding:13px 18px 9px;border-bottom:1px solid var(--g100)}
+.ct{font-size:13px;font-weight:700}
+.cs{font-family:var(--fm);font-size:10px;color:var(--g400);margin-top:2px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g400);text-align:left;padding:7px 14px;background:var(--g50);border-bottom:1px solid var(--g100)}
+thead th:not(:first-child){text-align:right}
+tbody td{padding:8px 14px;border-bottom:1px solid var(--g100);color:var(--g900)}
+tbody td:not(:first-child){text-align:right;font-family:var(--fm);font-size:11px}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--g50)}
+.trt td{font-weight:700;background:var(--g50)!important}
+.bok{display:inline-flex;align-items:center;gap:3px;font-size:9px;padding:2px 6px;border-radius:4px;background:var(--teal-lt);color:var(--teal-dk);font-weight:600}
+.bwarn{background:var(--amber-lt);color:var(--amber)}
+
+/* CHART */
+.cw{padding:14px 18px}
+.cwrap{position:relative;width:100%}
+
+/* BARS */
+.bars{padding:4px 18px 14px}
+.br{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.blb{width:132px;flex-shrink:0;font-size:11px;color:var(--g600);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btr{flex:1;height:9px;background:var(--g100);border-radius:2px;overflow:hidden}
+.bfi{height:100%;border-radius:2px;transition:width .5s ease}
+.bvl{width:52px;text-align:right;flex-shrink:0;font-family:var(--fm);font-size:11px;font-weight:500}
+
+/* DONUT */
+.dw{padding:14px 18px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.dc{position:relative;width:150px;height:150px}
+.dl2{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.di{display:flex;align-items:center;gap:3px;font-size:10px;color:var(--g600)}
+.dd{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* STOCK PILLS */
+.spills{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px}
+.sp{display:flex;flex-direction:column;padding:9px 13px;background:var(--g50);border-radius:7px;border:1px solid var(--g100);min-width:100px}
+.spn{font-size:9px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--g400)}
+.spc{font-size:22px;font-weight:700;color:var(--g900);line-height:1.2}
+.spd{font-family:var(--fm);font-size:10px;color:var(--teal)}
+
+/* FINDINGS */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fi{border-radius:8px;padding:13px 15px;background:var(--sf);border:1px solid var(--g200);border-left:3px solid var(--teal)}
+.fi.am{border-left-color:var(--amber)}
+.fi.bl{border-left-color:var(--blue)}
+.fi.gr{border-left-color:var(--g400)}
+.ftg{font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.fi.am .ftg{color:var(--amber)}.fi.bl .ftg{color:var(--blue)}.fi.gr .ftg{color:var(--g400)}
+.fbd{font-size:12px;color:var(--g600);line-height:1.5}
+.fbd strong{color:var(--g900);font-weight:700}
+
+.footer{margin-top:2.5rem;padding-top:14px;border-top:1px solid var(--g200);display:flex;justify-content:space-between}
+.fl{font-size:10px;color:var(--g400)}
+
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.g2,.fg{grid-template-columns:1fr}}
+@media(max-width:580px){.kpis{grid-template-columns:repeat(2,1fr)}.main{padding:1rem}.ptit{font-size:24px}.ph{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="tl"><span class="logo">General Collect</span><span class="titl">Santander BSR · Recaudación y Eficiencia</span></div>
+  <div class="tr2"><span class="live"></span><span class="clk" id="clk">—</span></div>
+</div>
+
+<div class="main">
+
+  <!-- CONFIG BANNER -->
+  <div class="cbanner" id="cbanner">
+    <h3>⚙️ Configuración — 2 pasos (sin tarjeta, 100% gratis)</h3>
+    <p>
+      <strong>Paso 1 — Compartir el archivo:</strong> Abrí <code>EFF BSR - COSECHAS MAYO.xlsx</code> en Drive → 
+      <em>Compartir → Cambiar a "Cualquiera con el enlace" → Lector → Copiar enlace</em><br>
+      <strong>Paso 2 — Obtener API Key:</strong> Entrá a 
+      <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:var(--amber);font-weight:600">console.cloud.google.com/apis/credentials</a> 
+      con tu cuenta Google → <em>Crear credencial → Clave de API</em> (sin necesidad de tarjeta) → 
+      Habilitá la <strong>Google Drive API</strong> en el proyecto → pegá la clave abajo.<br>
+      La API Key se guarda en tu navegador y no se comparte con nadie.
+    </p>
+    <div class="cform">
+      <input class="cinp" id="ikey" placeholder="API Key  (AIzaSy...)" autocomplete="off"/>
+      <input class="cinp" id="ifile" placeholder="ID del archivo Drive" value="1wn_QNyJVJ_3XJd8bwIryHj1C69lJ6N8x"/>
+      <button class="bsave" onclick="saveAndLoad()">Guardar y cargar →</button>
+    </div>
+  </div>
+
+  <div class="errbanner" id="err"><p id="errtxt"></p></div>
+
+  <div id="loading"><div class="sp2"></div><div class="ltxt" id="ltxt">Procesando…</div></div>
+
+  <div id="dash" style="display:none">
+    <div class="ph">
+      <div>
+        <div class="ey">Cartera BSR · Santander</div>
+        <h1 class="ptit">Recaudación y <em>Eficiencia</em></h1>
+        <div class="pmeta" id="pmeta">—</div>
+      </div>
+      <button class="bref" id="bref" onclick="doReload()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/>
+        </svg>
+        Actualizar
+      </button>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kl">Recaudación total</div><div class="kv t" id="k0">—</div><div class="ks" id="k0s">—</div></div>
+      <div class="kpi"><div class="kl">Promedio diario</div><div class="kv" id="k1">—</div><div class="ks" id="k1s">—</div></div>
+      <div class="kpi"><div class="kl">Proyección 20 días</div><div class="kv a" id="k2">—</div><div class="ks">a 20 días hábiles</div></div>
+      <div class="kpi"><div class="kl">EFF global</div><div class="kv" id="k3">—</div><div class="ks" id="k3s">—</div></div>
+      <div class="kpi"><div class="kl">Deuda total</div><div class="kv" id="k4">—</div><div class="ks">hoja INFO</div></div>
+      <div class="kpi"><div class="kl">Contratos stock</div><div class="kv" id="k5">—</div><div class="ks">hoja STOCK</div></div>
+    </div>
+
+    <div class="sl">Stock por cosecha · hoja STOCK</div>
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="ch"><div class="ct">Contratos por cosecha</div><div class="cs">Cantidad y deuda total · fuente: hoja STOCK</div></div>
+      <div class="spills" id="spills"></div>
+    </div>
+
+    <div class="sl">Eficiencia por cosecha · hoja INFO</div>
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="ch"><div class="ct">Eficiencia y objetivo por cosecha</div><div class="cs">Fuente: hoja INFO</div></div>
+      <table><thead><tr><th>Cosecha</th><th>Deuda</th><th>EFF Obj</th><th>Objetivo</th><th>RECA</th><th>EFF Real</th><th>Estado</th></tr></thead>
+      <tbody id="ctbody"></tbody></table>
+    </div>
+
+    <div class="g2" style="margin-bottom:1.25rem">
+      <div class="card">
+        <div class="ch"><div class="ct">Deuda vs Recaudación</div><div class="cs">Por cosecha · hoja INFO</div></div>
+        <div class="cw"><div class="cwrap" style="height:175px"><canvas id="cdr" role="img" aria-label="Deuda vs recaudación por cosecha"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="ct">EFF Real vs Objetivo %</div><div class="cs">Línea naranja = objetivo</div></div>
+        <div class="cw"><div class="cwrap" style="height:175px"><canvas id="cef" role="img" aria-label="EFF real vs objetivo"></canvas></div></div>
+      </div>
+    </div>
+
+    <div class="sl">Recaudación por estudio · hoja RECA</div>
+    <div class="g2" style="margin-bottom:1.25rem">
+      <div class="card">
+        <div class="ch"><div class="ct">Abonado por estudio</div><div class="cs">Proporcional al total recaudado</div></div>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="ct">Distribución %</div><div class="cs">Participación por estudio</div></div>
+        <div class="dw"><div class="dc"><canvas id="cdon" role="img" aria-label="Distribución por estudio"></canvas></div>
+        <div class="dl2" id="dleg"></div></div>
+      </div>
+    </div>
+
+    <div class="sl">Tendencia diaria · hoja RECA</div>
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="ch"><div class="ct">Recaudación por fecha</div><div class="cs">Columna ABONADO · hoja RECA</div></div>
+      <div class="cw"><div class="cwrap" style="height:155px"><canvas id="ctend" role="img" aria-label="Tendencia diaria"></canvas></div></div>
+    </div>
+
+    <div class="sl">Hallazgos automáticos</div>
+    <div class="fg" id="findings"></div>
+
+    <div class="footer">
+      <div class="fl">General Collect · Santander BSR · Dashboard Recaudación</div>
+      <div class="fl" id="fsrc">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PAL=['#0F9E75','#085041','#2260A8','#C97B1A','#C23B3B','#888780','#1D9E75','#378ADD','#D85A30','#BA7517'];
+const LS='gc_bsr_v2';
+let ch={};
+let cfg={key:'AIzaSyClr-VBJ7pzLgYzqTMWHY8M59F68AyiE_o', file:'1wn_QNyJVJ_3XJd8bwIryHj1C69lJ6N8x'};
+
+/* clock */
+function tick(){document.getElementById('clk').textContent=new Date().toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+tick();setInterval(tick,30000);
+
+/* format */
+function fmt(n){const v=Math.abs(n);if(v>=1e9)return'$'+(n/1e9).toFixed(2)+'B';if(v>=1e6)return'$'+Math.round(n/1e6)+'M';if(v>=1e3)return'$'+Math.round(n/1e3)+'K';return'$'+Math.round(n);}
+function pct(n){return(n*100).toFixed(2)+'%';}
+function nn(n){return Math.round(n).toLocaleString('es-AR');}
+function toNum(v){
+  if(v===null||v===undefined||v==='')return 0;
+  // Si ya es número, devolverlo directo
+  if(typeof v==='number')return v;
+  let s=String(v).trim()
+    .replace(/\s/g,'').replace(/\u00a0/g,'')  // espacios
+    .replace(/\$/g,'');                          // signo $
+  // porcentaje: "0,80%" o "0.80%" — quitar % y convertir
+  const isPct = s.endsWith('%');
+  s = s.replace(/%/g,'');
+  // separador decimal: si hay coma antes de 2 dígitos al final y sin punto → coma es decimal
+  if(/,\d{1,2}$/.test(s) && !s.includes('.')) s = s.replace(',','.');
+  else s = s.replace(/\./g,'').replace(',','.');  // miles con punto
+  const n = parseFloat(s)||0;
+  return isPct ? n : n;
+}
+
+/* ui */
+function showLoad(m){document.getElementById('loading').style.display='flex';document.getElementById('dash').style.display='none';document.getElementById('ltxt').textContent=m||'Cargando…';}
+function showDash(){document.getElementById('loading').style.display='none';document.getElementById('dash').style.display='block';}
+function showErr(m){const b=document.getElementById('err');document.getElementById('errtxt').innerHTML=m;b.classList.add('on');document.getElementById('loading').style.display='none';}
+function clearErr(){document.getElementById('err').classList.remove('on');}
+
+/* config */
+function saveAndLoad(){
+  const k=document.getElementById('ikey').value.trim();
+  const f=document.getElementById('ifile').value.trim();
+  if(!k){alert('Ingresá la API Key');return;}
+  cfg={key:k,file:f||'1wn_QNyJVJ_3XJd8bwIryHj1C69lJ6N8x'};
+  localStorage.setItem(LS,JSON.stringify(cfg));
+  document.getElementById('cbanner').style.display='none';
+  loadData();
+}
+
+/* load */
+async function loadData(){
+  if(!cfg.key)return;
+  clearErr();
+  showLoad('Descargando EFF BSR - COSECHAS MAYO.xlsx…');
+  try{
+    const url=`https://www.googleapis.com/drive/v3/files/${cfg.file}?alt=media&key=${cfg.key}`;
+    const r=await fetch(url);
+    if(r.status===403)throw new Error('Acceso denegado (403).<br>Verificá que: <br>① El archivo esté compartido como <strong>"Cualquiera con el enlace puede ver"</strong><br>② La <strong>Google Drive API</strong> esté habilitada en tu proyecto de Google Cloud.');
+    if(r.status===400)throw new Error('API Key inválida (400). Revisá que la copiaste correctamente.');
+    if(!r.ok)throw new Error(`Error HTTP ${r.status} al descargar el archivo.`);
+    showLoad('Leyendo hojas STOCK, INFO y RECA…');
+    const buf=await r.arrayBuffer();
+    const wb=XLSX.read(buf,{type:'array',cellDates:true,raw:false});
+    // Buscar hojas ignorando tildes y mayusculas
+    function norm(s){return s.trim().toLowerCase().replace(/[áàä]/g,'a').replace(/[éèë]/g,'e').replace(/[íìï]/g,'i').replace(/[óòö]/g,'o').replace(/[úùü]/g,'u');}
+    function findSheet(keys){const f=wb.SheetNames.find(s=>keys.some(k=>norm(s)===norm(k)));return f?XLSX.utils.sheet_to_json(wb.Sheets[f],{defval:''}):[]; }
+    const stockRows = findSheet(['STOCK','Stock']);
+    const infoRows  = findSheet(['INFO','Info']);
+    // Hoja RECAUDACIÓN con tilde
+    const recaRows  = findSheet(['RECAUDACION','RECAUDACIÓN','Recaudacion','Recaudación','RECA','Reca']);
+    const recaFinal = recaRows.length > 0 ? recaRows : infoRows.filter(r => {
+      const keys = Object.keys(r);
+      return keys.some(k=>/^ESTUDIO/i.test(k)) && !keys.some(k=>/^COSECHA/i.test(k));
+    });
+    showLoad('Calculando metricas...');
+    const data = process(stockRows, infoRows, recaFinal, wb.SheetNames);
+    render(data);
+    showDash();
+  }catch(e){showErr('❌ '+e.message);console.error(e);}
+}
+
+async function doReload(){
+  const b=document.getElementById('bref');
+  b.classList.add('sp');b.disabled=true;
+  await loadData();
+  b.classList.remove('sp');b.disabled=false;
+}
+
+/* process */
+function process(stock,info,reca,sheets){
+  /* STOCK */
+  const byCos={};
+  for(const r of stock){
+    const c=(r.COSECHA||r.Cosecha||'').toString().trim();
+    const d=toNum(r.DEUDA_CONTRATO||r.DEUDA||0);
+    const estado=(r.ESTADO||r.SITUACION_CONTABLE||'').toString().trim().toUpperCase();
+    if(!c)continue;
+    // Solo contratos activos (excluir CANCELADA)
+    if(estado && estado==='CANCELADA') continue;
+    if(!byCos[c])byCos[c]={count:0,deuda:0};
+    byCos[c].count++;byCos[c].deuda+=d;
+  }
+  /* INFO — filtrar solo filas con datos de cosecha (columna COSECHA tiene valor BSR_*) */
+  const cosechas=[];
+  if(info.length>0){
+    // La hoja INFO puede tener múltiples tablas mezcladas; tomar solo filas donde COSECHA tiene valor BSR
+    const cosechaRows = info.filter(r => {
+      const val = (r.COSECHA||r.Cosecha||'').toString().trim();
+      return val && !/^cosecha|^total|^estudio|^deuda/i.test(val);
+    });
+    for(const r of cosechaRows){
+      const n=(r.COSECHA||r.Cosecha||'').toString().trim();
+      if(!n) continue;
+      // Columnas reales en hoja INFO:
+      // COSECHA | DEUDA_CONTRAT | EFF (obj%) | OBJETIVO | OBJ INDIV | RECA | EFF (real%) — última col
+      const colKeys = Object.keys(r);
+      // EFF aparece dos veces: primera = EFF OBJ, última = EFF REAL
+      const effCols = colKeys.filter(k => /^EFF/i.test(k.trim()));
+      const effObjRaw  = effCols.length >= 1 ? r[effCols[0]] : 0;
+      const effRealRaw = effCols.length >= 2 ? r[effCols[effCols.length-1]] : 0;
+      // Los valores EFF vienen como "0,80%" → toNum devuelve 0.80 → ya está en % → dividir /100
+      // Pero si viene como número puro 0.008 (ya en decimal) no dividir
+      function parseEff(raw){
+        const s=String(raw||0).trim();
+        const isPct=s.includes('%');
+        const n=toNum(raw);
+        if(isPct) return n/100;           // "0,80%" → 0.80/100 = 0.008
+        if(n>1)   return n/100;           // 80 → 0.80... raro pero por si acaso
+        return n;                          // ya es decimal como 0.008
+      }
+      cosechas.push({
+        nombre:n,
+        deuda:toNum(r.DEUDA_CONTRAT||r.DEUDA_CONTRATO||r.DEUDA||0),
+        effObj:parseEff(effObjRaw),
+        objetivo:toNum(r.OBJETIVO||r['OBJ INDIV']||0),
+        reca:toNum(r.RECA||r.ABONADO||0),
+        effReal:parseEff(effRealRaw)
+      });
+    }
+  }
+  if(cosechas.length===0){
+    const defs=[['BSR_2INFLOW',0.008],['BSR_2_COSECHA30',0.006],['BSR_2_COSECHA60',0.004],['BSR_2_COSECHA90',0.002]];
+    for(const[n,eo]of defs){const s=byCos[n]||{count:0,deuda:0};cosechas.push({nombre:n,deuda:s.deuda,effObj:eo,objetivo:s.deuda*eo,reca:0,effReal:0});}
+  }
+  /* RECA */
+  const estMap={},fechMap={};let totalReca=0;
+  for(const r of reca){
+    // Columnas reales hoja RECAUDACIÓN: ESTUDIO, ABONADO, CAPITAL, FECHA
+    const est=(r.ESTUDIO||r.ESTUDIO_ID||r.estudio||'').toString().trim();
+    const abo=toNum(r.ABONADO||r.CAPITAL||r.abonado||r.IMPORTE||r.MONTO||0);
+    const rawF=r.FECHA||r.FECHA_PAGO||r.fecha||r.FEC_PAGO||r.FECHA_COBRO||'';
+    let fStr=''; let fSort='';
+    if(rawF instanceof Date){
+      const dd=String(rawF.getDate()).padStart(2,'0');
+      const mm=String(rawF.getMonth()+1).padStart(2,'0');
+      const yy=rawF.getFullYear();
+      fStr=dd+'/'+mm; fSort=yy+'-'+mm+'-'+dd;
+    } else if(rawF){
+      // formato DD/MM/YYYY o DD-MM-YYYY
+      const m=String(rawF).trim().match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+      if(m){
+        const dd=m[1].padStart(2,'0'), mm=m[2].padStart(2,'0'), yy=m[3]?m[3].padStart(4,'20'):'2026';
+        fStr=dd+'/'+mm; fSort=yy+'-'+mm+'-'+dd;
+      }
+    }
+    if(est){estMap[est]=(estMap[est]||0)+abo;totalReca+=abo;}
+    if(fStr&&abo>0){
+      if(!fechMap[fStr])fechMap[fStr]={monto:0,sort:fSort};
+      fechMap[fStr].monto+=abo;
+    }
+  }
+  if(totalReca===0)totalReca=cosechas.reduce((s,c)=>s+c.reca,0);
+  const estudios=Object.entries(estMap).map(([n,a])=>({nombre:n,abonado:a})).sort((a,b)=>b.abonado-a.abonado);
+  // Ordenar por fecha real usando clave YYYY-MM-DD
+  const tendencia=Object.entries(fechMap)
+    .sort((a,b)=>a[1].sort.localeCompare(b[1].sort))
+    .map(([f,v])=>({fecha:f,monto:v.monto}));
+  const totalDeuda=cosechas.reduce((s,c)=>s+c.deuda,0);
+  const dias=Math.max(tendencia.length,1);
+  const prom=totalReca/dias;
+  const proy=prom*20;
+  const effG=totalDeuda>0?totalReca/totalDeuda:0;
+  const totalC=Object.values(byCos).reduce((s,v)=>s+v.count,0);
+  const per=tendencia.length>=2?`${tendencia[0].fecha} al ${tendencia[tendencia.length-1].fecha} · ${dias} días activos`:`${dias} día${dias>1?'s':''} activos`;
+  return{per,dias,totalReca,totalDeuda,effG,prom,proy,totalC,cosechas,estudios,tendencia,byCos,sheets:sheets.join(', '),upd:new Date().toLocaleString('es-AR')};
+}
+
+/* render */
+function kc(id){if(ch[id]){ch[id].destroy();delete ch[id];}}
+function render(d){
+  document.getElementById('pmeta').textContent=d.per;
+  document.getElementById('fsrc').textContent=`Hojas: ${d.sheets} · ${d.upd}`;
+  document.getElementById('k0').textContent=fmt(d.totalReca);
+  document.getElementById('k0s').textContent=d.cosechas.length+' cosechas';
+  document.getElementById('k1').textContent=fmt(d.prom);
+  document.getElementById('k1s').textContent=d.dias+' días activos';
+  document.getElementById('k2').textContent=fmt(d.proy);
+  document.getElementById('k3').textContent=(d.effG*100).toFixed(2)+'%';
+  document.getElementById('k3s').textContent='vs deuda total';
+  document.getElementById('k4').textContent=fmt(d.totalDeuda);
+  document.getElementById('k5').textContent=nn(d.totalC);
+
+  /* stock pills */
+  document.getElementById('spills').innerHTML=
+    Object.entries(d.byCos).sort((a,b)=>b[1].deuda-a[1].deuda).map(([n,s])=>`
+    <div class="sp"><div class="spn">${n.replace('BSR_2_','').replace('BSR_2','')}</div>
+    <div class="spc">${nn(s.count)}</div><div class="spd">${fmt(s.deuda)}</div></div>`).join('');
+
+  /* cosechas table */
+  const tobj=d.cosechas.reduce((s,c)=>s+c.objetivo,0);
+  const trec=d.cosechas.reduce((s,c)=>s+c.reca,0);
+  const tavg=d.cosechas.reduce((s,c)=>s+c.effReal,0)/Math.max(d.cosechas.length,1);
+  document.getElementById('ctbody').innerHTML=
+    d.cosechas.map(c=>`<tr>
+      <td style="font-weight:600">${c.nombre}</td><td>${fmt(c.deuda)}</td><td>${pct(c.effObj)}</td>
+      <td>${fmt(c.objetivo)}</td><td>${fmt(c.reca)}</td><td>${pct(c.effReal)}</td>
+      <td><span class="bok${c.effReal>0?'':' bwarn'}">${c.effReal>0?'✓ OK':'⚠ Rev.'}</span></td>
+    </tr>`).join('')+`<tr class="trt"><td>TOTAL</td><td>${fmt(d.totalDeuda)}</td><td>—</td><td>${fmt(tobj)}</td><td>${fmt(trec||d.totalReca)}</td><td>${(tavg*100).toFixed(2)}%</td><td></td></tr>`;
+
+  /* chart deuda vs reca */
+  kc('dr');ch['dr']=new Chart(document.getElementById('cdr'),{type:'bar',data:{
+    labels:d.cosechas.map(c=>c.nombre.replace('BSR_2_','').replace('BSR_2','')),
+    datasets:[
+      {label:'Deuda(B)',data:d.cosechas.map(c=>+(c.deuda/1e9).toFixed(2)),backgroundColor:'#B5D4F4',borderWidth:0,borderRadius:3},
+      {label:'RECA(M)', data:d.cosechas.map(c=>+(c.reca/1e6).toFixed(1)), backgroundColor:'#0F9E75',borderWidth:0,borderRadius:3}
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{font:{size:10},color:'#9B9891'},grid:{display:false}},y:{ticks:{font:{size:10},color:'#9B9891',callback:v=>'$'+v},grid:{color:'rgba(0,0,0,0.04)'}}}}});
+
+  /* chart eff */
+  kc('ef');ch['ef']=new Chart(document.getElementById('cef'),{type:'line',data:{
+    labels:d.cosechas.map(c=>c.nombre.replace('BSR_2_','').replace('BSR_2','')),
+    datasets:[
+      {label:'EFF Real',data:d.cosechas.map(c=>+(c.effReal*100).toFixed(2)),borderColor:'#0F9E75',backgroundColor:'transparent',pointBackgroundColor:'#0F9E75',tension:.2,pointRadius:5,borderWidth:2},
+      {label:'Objetivo',data:d.cosechas.map(c=>+(c.effObj*100).toFixed(2)),borderColor:'#F5A87A',borderDash:[5,4],backgroundColor:'transparent',pointBackgroundColor:'#F5A87A',tension:.2,pointRadius:5,borderWidth:2}
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{font:{size:10},color:'#9B9891'},grid:{display:false}},y:{ticks:{font:{size:10},color:'#9B9891',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.04)'}}}}});
+
+  /* bars estudios */
+  const maxA=Math.max(...d.estudios.map(e=>e.abonado),1);
+  document.getElementById('bars').innerHTML=d.estudios.slice(0,10).map((e,i)=>`
+    <div class="br"><span class="blb" title="${e.nombre}">${e.nombre}</span>
+    <div class="btr"><div class="bfi" style="width:${Math.round(e.abonado/maxA*100)}%;background:${PAL[i%PAL.length]}"></div></div>
+    <span class="bvl">${fmt(e.abonado)}</span></div>`).join('');
+
+  /* donut */
+  kc('don');const top=d.estudios.slice(0,8);
+  ch['don']=new Chart(document.getElementById('cdon'),{type:'doughnut',
+    data:{labels:top.map(e=>e.nombre),datasets:[{data:top.map(e=>e.abonado),backgroundColor:PAL,borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'58%'}});
+  document.getElementById('dleg').innerHTML=top.map((e,i)=>`<span class="di"><span class="dd" style="background:${PAL[i%PAL.length]}"></span>${e.nombre}</span>`).join('');
+
+  /* tendencia */
+  kc('tend');const tc=d.tendencia.map((_,i)=>i===d.tendencia.length-1?'#0F9E75':'#9FE1CB');
+  ch['tend']=new Chart(document.getElementById('ctend'),{type:'bar',data:{
+    labels:d.tendencia.map(t=>t.fecha),
+    datasets:[{label:'Recaudado',data:d.tendencia.map(t=>+(t.monto/1e6).toFixed(1)),backgroundColor:tc,borderWidth:0,borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{font:{size:10},color:'#9B9891',autoSkip:false,maxRotation:45},grid:{display:false}},y:{ticks:{font:{size:10},color:'#9B9891',callback:v=>'$'+v+'M'},grid:{color:'rgba(0,0,0,0.04)'}}}}});
+
+  /* hallazgos */
+  const me=d.estudios[0]||{nombre:'—',abonado:0};
+  const md=d.tendencia.reduce((a,b)=>b.monto>a.monto?b:a,{fecha:'—',monto:0});
+  const mef=[...d.cosechas].sort((a,b)=>b.effReal-a.effReal)[0]||{nombre:'—',effReal:0,deuda:0,reca:0,objetivo:0};
+  document.getElementById('findings').innerHTML=`
+    <div class="fi"><div class="ftg">Mejor estudio en RECA</div>
+    <div class="fbd"><strong>${me.nombre}</strong> lideró con <strong>${fmt(me.abonado)}</strong>${d.totalReca>0?' ('+Math.round(me.abonado/d.totalReca*100)+'% del total)':''}.</div></div>
+    <div class="fi am"><div class="ftg">Pico diario</div>
+    <div class="fbd">El <strong>${md.fecha}</strong> fue el día pico con <strong>${fmt(md.monto)}</strong>${d.totalReca>0?' ('+Math.round(md.monto/d.totalReca*100)+'% del período)':''}.</div></div>
+    <div class="fi bl"><div class="ftg">Mejor cosecha por EFF</div>
+    <div class="fbd"><strong>${mef.nombre}</strong> — EFF real <strong>${pct(mef.effReal)}</strong> sobre ${fmt(mef.deuda)} de deuda. Recaudó ${fmt(mef.reca)} vs objetivo de ${fmt(mef.objetivo)}.</div></div>
+    <div class="fi gr"><div class="ftg">Proyección mensual</div>
+    <div class="fbd">Al ritmo de <strong>${fmt(d.prom)}/día</strong> en ${d.dias} días, la proyección a 20 días hábiles es <strong>${fmt(d.proy)}</strong>.</div></div>`;
+}
+
+/* init — API key hardcodeada, cargar directo */
+(function(){
+  document.getElementById('cbanner').style.display='none';
+  loadData();
+})();
+</script>
+</body>
+</html>
